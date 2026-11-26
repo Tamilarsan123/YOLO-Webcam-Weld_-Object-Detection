@@ -1,0 +1,429 @@
+# Build a Complete YOLO Object Detection Web App in VS Code Antigravity
+
+Act as a senior full-stack developer and computer vision engineer. Build a complete, professional, fully functional YOLO object detection web application in my VS Code Antigravity workspace.
+
+Do not just provide code snippets or a tutorial. Create the complete project, implement all features, install the required dependencies, run the application locally, test it, and fix any errors.
+
+## 1. Project objective
+
+Build a web application called **YOLO Object Detection Studio**.
+
+The application should allow users to:
+
+1. Upload an image from their computer and detect objects in it.
+2. Open their webcam and perform real-time object detection.
+3. View detected objects with bounding boxes, class names, and confidence scores.
+4. See the total number of detected objects and a summary of the results.
+5. Download the processed image with the detection results.
+
+The application must work entirely on my local computer without requiring a paid API, cloud server, or external AI service.
+
+## 2. Technology stack
+
+Use the following technologies:
+
+### Backend
+- Python 3.11 or 3.12
+- Flask for the web server and REST API
+- Ultralytics YOLOv8n for object detection
+- OpenCV for image processing
+- Pillow for image handling
+- NumPy for image arrays
+
+### Frontend
+- HTML5
+- CSS3
+- JavaScript
+- Fetch API for backend communication
+- HTML Canvas for webcam display and bounding boxes
+
+Use a lightweight and beginner-friendly architecture. Do not use React, Node.js, or a database unless absolutely necessary.
+
+## 3. YOLO model requirements
+
+Use the pretrained YOLOv8n model.
+
+Model filename: `yolov8n.pt`
+
+Requirements:
+
+- Automatically download the pretrained model on the first application run if it is not available.
+- Store the model in a local `models/` directory.
+- Load the model only once when the Flask application starts.
+- Reuse the loaded model for every image and webcam detection request.
+- Use CPU by default so the application works without an NVIDIA GPU.
+- Automatically support CUDA when it is available and compatible.
+- Use the standard COCO pretrained classes.
+- Allow users to change the confidence threshold through a slider.
+- Default confidence threshold: 0.40.
+- Allow users to change the image size used for inference.
+
+Do not train a new model. Use the pretrained model for general object detection.
+
+## 4. Image upload functionality
+
+Create an image upload section with the following features:
+
+- A drag-and-drop upload area.
+- A Browse Image button.
+- Support JPG, JPEG, and PNG formats.
+- Display a preview of the uploaded image.
+- Show a Detect Objects button.
+- Send the image to the Flask backend for inference.
+- Display the processed image with bounding boxes.
+- Show the original and detected images side by side.
+- Display the detection results in a table.
+
+The results table should contain:
+
+| Object | Confidence | Bounding Box |
+|---|---|---|
+| Person | 95.2% | x1, y1, x2, y2 |
+| Car | 89.7% | x1, y1, x2, y2 |
+
+The values above are examples only. Display the actual results returned by the model.
+
+Also show:
+
+- Total detected objects.
+- Number of unique object classes.
+- Inference time in milliseconds.
+- A button to download the processed image.
+
+When no objects are detected, display a clear message instead of an empty or broken table.
+
+## 5. Webcam functionality
+
+Create a separate webcam detection section.
+
+The webcam should work directly in the browser using the JavaScript `navigator.mediaDevices.getUserMedia()` API.
+
+Features:
+
+- Start Webcam button.
+- Stop Webcam button.
+- Camera selection when multiple cameras are available, if supported.
+- Live webcam preview.
+- Real-time object detection.
+- Bounding boxes drawn over the webcam video.
+- Class labels and confidence scores.
+- Total number of detected objects.
+- FPS counter.
+- Detection status indicator.
+- Capture Image button.
+- Download Detection Image button.
+
+### Real-time processing
+
+Implement a practical real-time detection pipeline.
+
+1. Open the webcam in the browser.
+2. Capture frames from the webcam using an HTML Canvas.
+3. Send frames to the Flask backend for YOLO inference.
+4. Receive the detection coordinates, class names, confidence scores, and inference time.
+5. Draw bounding boxes over the webcam preview using another HTML Canvas.
+6. Continue processing frames while the webcam is active.
+
+Use a reasonable frame-processing interval, such as 150–250 milliseconds, and make the interval configurable.
+
+Do not send multiple simultaneous inference requests. Wait for the current request to finish before sending the next frame.
+
+Use a smaller image size for webcam inference to improve performance.
+
+If the webcam is unavailable, show a clear error message and allow the user to continue using image upload.
+
+Stop the webcam tracks when the user clicks Stop Webcam or leaves the webcam page.
+
+## 6. Frontend design
+
+Create a modern, professional computer vision dashboard.
+
+Design style:
+
+- Dark theme with a clean, professional appearance.
+- Dark navy or charcoal background.
+- Blue or cyan accent colors.
+- Professional typography.
+- Rounded cards and buttons.
+- Subtle shadows and borders.
+- Responsive design for desktop and mobile.
+- Smooth hover effects and loading animations.
+
+### Header
+
+Display:
+
+YOLO Object Detection Studio
+
+Subtitle:
+
+"Detect objects in images and live video using artificial intelligence."
+
+Include a small status indicator showing whether the YOLO model is ready.
+
+### Navigation
+
+Create two main navigation tabs:
+
+1. Image Detection
+2. Webcam Detection
+
+Switch between the sections without refreshing the page.
+
+### Dashboard layout
+
+Include:
+
+- Main detection workspace.
+- Detection results panel.
+- Model configuration panel.
+- Detection statistics cards.
+
+Use a clean layout with enough space for large images and webcam previews.
+
+The interface must not look like a basic HTML form or a beginner demo.
+
+## 7. Backend API endpoints
+
+Create the following Flask endpoints.
+
+### GET /
+
+Serve the main frontend application.
+
+### GET /api/health
+
+Return the application status and model loading status.
+
+Example:
+
+{
+  "status": "success",
+  "model_loaded": true,
+  "model_name": "YOLOv8n",
+  "device": "cpu"
+}
+
+### POST /api/detect-image
+
+Accept an uploaded image using multipart/form-data.
+
+Process the image with YOLO and return:
+
+- Detection results.
+- Class names.
+- Confidence scores.
+- Bounding box coordinates.
+- Total object count.
+- Unique class count.
+- Inference time.
+- Base64-encoded processed image.
+
+### POST /api/detect-frame
+
+Accept a webcam frame as an image.
+
+Run YOLO inference and return:
+
+- Detection coordinates.
+- Class names.
+- Confidence scores.
+- Inference time.
+- Image dimensions.
+
+Do not return a large processed image for every webcam frame. The browser should draw the bounding boxes over the video using the returned coordinates.
+
+### GET /api/classes
+
+Return the available YOLO class names.
+
+### POST /api/config
+
+Allow the frontend to update the confidence threshold and image size.
+
+Validate all values before applying them.
+
+## 8. Detection logic
+
+Create a separate Python module for YOLO inference.
+
+The detection logic should:
+
+1. Accept an image.
+2. Convert the image into the correct format.
+3. Run YOLO inference.
+4. Extract the detected object classes.
+5. Extract confidence scores.
+6. Extract bounding box coordinates.
+7. Draw bounding boxes and labels on the image.
+8. Return structured detection results.
+
+Use the Ultralytics prediction API.
+
+Use the model's actual class names rather than hardcoding labels.
+
+Ensure that bounding boxes are correctly scaled when the webcam frame is resized before inference.
+
+Use a consistent JSON response format for image and webcam detection.
+
+## 9. Project folder structure
+
+Create the following project structure:
+
+YOLO_Object_Detection/
+│
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+│
+├── models/
+│   └── yolov8n.pt
+│
+├── backend/
+│   ├── __init__.py
+│   ├── detector.py
+│   └── utils.py
+│
+├── templates/
+│   └── index.html
+│
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   │
+│   ├── js/
+│   │   ├── main.js
+│   │   ├── image_detection.js
+│   │   └── webcam_detection.js
+│   │
+│   └── images/
+│
+└── uploads/
+    └── .gitkeep
+
+You may improve the structure if needed, but keep the project simple and understandable.
+
+Do not store uploaded images permanently unless required. Delete temporary files after processing.
+
+## 10. Error handling and security
+
+Implement proper error handling for:
+
+- Missing image.
+- Unsupported image format.
+- Corrupted image.
+- File size exceeding the configured limit.
+- YOLO model not found.
+- Model loading failure.
+- Webcam permission denied.
+- Webcam unavailable.
+- Backend connection failure.
+- Invalid confidence threshold.
+- Invalid image size.
+- No objects detected.
+
+Use a reasonable maximum upload size, such as 10 MB.
+
+Validate uploaded files on the backend, not only in JavaScript.
+
+Do not expose Python tracebacks or sensitive server information in frontend error messages.
+
+Do not allow arbitrary file paths or filenames to be passed directly into the backend.
+
+Use temporary files or in-memory image processing wherever possible.
+
+## 11. Performance requirements
+
+- Load the YOLO model once.
+- Avoid unnecessary model initialization.
+- Use `stream=False` for individual image predictions.
+- Use CPU-compatible inference.
+- Avoid unnecessary image conversions.
+- Avoid overlapping webcam requests.
+- Keep the UI responsive during inference.
+- Show a loading indicator while processing uploaded images.
+- Handle inference failures without crashing the Flask server.
+
+## 12. Localhost execution
+
+The project must run on my Windows computer through VS Code.
+
+Use a Python virtual environment.
+
+Create a `requirements.txt` with compatible dependencies.
+
+Provide a Windows-compatible installation and startup process.
+
+The final application should run at:
+
+http://127.0.0.1:5000
+
+Also support:
+
+http://localhost:5000
+
+Use Flask's development server for local testing. Do not configure a production cloud deployment.
+
+The webcam must work on localhost without requiring HTTPS configuration.
+
+## 13. README documentation
+
+Create a detailed README.md explaining:
+
+- Project overview.
+- Features.
+- Technology stack.
+- Folder structure.
+- Python installation requirements.
+- Virtual environment setup.
+- Dependency installation.
+- YOLO model download.
+- How to run the application.
+- How to use image detection.
+- How to use webcam detection.
+- Common errors and solutions.
+
+Include Windows PowerShell commands.
+
+## 14. Testing and completion requirements
+
+After creating the application:
+
+1. Check that all Python files have correct imports.
+2. Check that all frontend files are correctly connected.
+3. Install the required dependencies in the virtual environment.
+4. Verify that the YOLO model loads successfully.
+5. Start the Flask application.
+6. Test the health endpoint.
+7. Test image upload and detection.
+8. Test the webcam endpoint with a sample frame.
+9. Check that the frontend displays the actual detection results.
+10. Fix all errors found during testing.
+
+If a webcam cannot be accessed in the development environment, clearly explain that limitation and provide instructions for testing it in the user's browser.
+
+Do not claim that a feature works unless it has actually been tested.
+
+## 15. Final deliverables
+
+When the project is complete, provide:
+
+1. The complete working project in my VS Code workspace.
+2. All Python, HTML, CSS, and JavaScript files.
+3. A working YOLOv8n object detection model integration.
+4. A fully functional image upload feature.
+5. A fully functional webcam detection feature.
+6. A professional user interface.
+7. A requirements.txt file.
+8. A complete README.md.
+9. Exact commands to run the application.
+10. A summary of the files created and features implemented.
+
+Start by inspecting the current workspace. If it is empty, create the project from scratch. If files already exist, inspect them before making changes.
+
+Work in stages, but continue until the complete application is implemented and tested. Do not stop after generating the initial files.
+
+If you encounter an error, diagnose it, fix it, and continue.
+
+**Begin building the complete application now.**

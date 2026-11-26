@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101722">
+    <title>YOLO Object Detection Studio</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/image_detection.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/webcam_detection.js') }}" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="YOLO Object Detection Studio home">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span class="brand-copy">
+            <strong>YOLO <span>STUDIO</span></strong>
+            <small>COMPUTER VISION WORKSPACE</small>
+          </span>
+        </a>
+        <div class="topbar-right">
+          <span class="local-badge"><span></span> RUNNING LOCALLY</span>
+          <div class="model-state" id="modelState" aria-live="polite">
+            <span class="status-dot"></span><span id="modelStateText">Connecting to model...</span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> OBJECT DETECTION / YOLOv8</p>
+            <h1>See your world <span>in focus.</span></h1>
+            <p class="intro-copy">Detect objects in images and live video using artificial intelligence.</p>
+          </div>
+          <div class="intro-model">
+            <span class="model-chip">MODEL</span>
+            <strong>YOLOv8n</strong>
+            <small>COCO · 80 CLASSES</small>
+          </div>
+        </section>
+
+        <nav class="tabs" aria-label="Detection mode">
+          <button class="tab active" id="imageTab" type="button" aria-selected="true" data-panel="imagePanel">
+            <span class="tab-icon image-icon" aria-hidden="true"></span> Image detection
+          </button>
+          <button class="tab" id="webcamTab" type="button" aria-selected="false" data-panel="webcamPanel">
+            <span class="tab-icon camera-icon" aria-hidden="true"></span> Webcam detection
+            <span class="live-pill">LIVE</span>
+          </button>
+        </nav>
+
+        <div class="dashboard">
+          <section class="workspace">
+            <div class="panel mode-panel active" id="imagePanel">
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">01 / IMAGE ANALYSIS</p>
+                  <h2>Upload an image</h2>
+                  <p class="muted">Choose an image and let the model find what’s inside.</p>
+                </div>
+                <span class="step-number">01</span>
+              </div>
+
+              <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose an image to upload">
+                <input id="imageInput" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" hidden>
+                <div class="upload-mark" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <strong>Drop your image here</strong>
+                <span>or browse from your computer</span>
+                <button class="button button-secondary browse-button" id="browseButton" type="button">Browse image</button>
+                <small class="file-note">JPG, JPEG, PNG <span>·</span> up to 10 MB</small>
+              </div>
+
+              <div class="preview-grid hidden" id="imagePreviews">
+                <article class="preview-card">
+                  <div class="preview-label"><span>ORIGINAL</span><span id="originalDimensions">—</span></div>
+                  <div class="image-frame"><img id="originalImage" alt="Original image preview"></div>
+                </article>
+                <article class="preview-card">
+                  <div class="preview-label"><span>DETECTION</span><span id="detectionImageState">READY</span></div>
+                  <div class="image-frame result-frame">
+                    <img id="processedImage" alt="Image with detected objects">
+                    <div class="image-placeholder" id="processedPlaceholder"><span>Run detection to see results</span></div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="image-actions hidden" id="imageActions">
+                <div class="selected-file"><span class="file-indicator"></span><span id="selectedFileName">image.jpg</span></div>
+                <div class="action-buttons">
+                  <button class="button button-quiet" id="clearImageButton" type="button">Clear</button>
+                  <button class="button button-primary" id="detectButton" type="button">
+                    <span class="button-spark" aria-hidden="true">✦</span> Detect objects
+                  </button>
+                  <a class="button button-secondary hidden" id="downloadImageButton" download="yolo-detection.png">Download result</a>
+                </div>
+              </div>
+              <p class="message hidden" id="imageMessage" role="status"></p>
+              <p class="image-empty-note" id="imageEmptyNote">Your images stay on this computer and are processed locally.</p>
+            </div>
+
+            <div class="panel mode-panel" id="webcamPanel" hidden>
+              <div class="panel-heading">
+                <div>
+                  <p class="section-kicker">02 / LIVE ANALYSIS</p>
+                  <h2>Webcam detection</h2>
+                  <p class="muted">Run object detection on a live camera stream.</p>
+                </div>
+                <span class="step-number">02</span>
+              </div>
+              <div class="webcam-toolbar">
+                <label class="camera-select-wrap" for="cameraSelect">
+                  <span>CAMERA</span>
+                  <select id="cameraSelect" aria-label="Select camera"><option value="">Default camera</option></select>
+                </label>
+                <label class="camera-select-wrap interval-select-wrap" for="frameInterval">
+                  <span>DETECTION INTERVAL</span>
+                  <select id="frameInterval" aria-label="Detection interval">
+                    <option value="150">150 ms · faster</option>
+                    <option value="200" selected>200 ms · balanced</option>
+                    <option value="250">250 ms · lighter</option>
+                    <option value="350">350 ms · lowest load</option>
+                  </select>
+                </label>
+                <div class="webcam-actions">
+                  <button class="button button-secondary" id="startWebcamButton" type="button">Start webcam</button>
+                  <button class="button button-quiet hidden" id="stopWebcamButton" type="button">Stop</button>
+                </div>
+              </div>
+              <div class="webcam-stage" id="webcamStage">
+                <video id="webcamVideo" autoplay playsinline muted></video>
+                <canvas id="webcamCanvas" aria-label="Live detection bounding boxes"></canvas>
+                <div class="webcam-empty" id="webcamEmpty">
+                  <div class="camera-large" aria-hidden="true"><span></span></div>
+                  <strong>Your camera feed will appear here</strong>
+                  <span>Allow camera access to start live detection.</span>
+                </div>
+                <div class="webcam-live-tag hidden" id="webcamLiveTag"><span></span> LIVE</div>
+                <div class="webcam-overlay-stats">
+                  <span><i></i><b id="webcamFps">0</b> FPS</span>
+                  <span><b id="webcamObjectCount">0</b> OBJECTS</span>
+                </div>
+              </div>
+              <div class="webcam-footer">
+                <p class="message hidden" id="webcamMessage" role="status"></p>
+                <div class="webcam-capture-actions">
+                  <button class="button button-secondary" id="captureImageButton" type="button" disabled>Capture image</button>
+                  <button class="button button-quiet" id="downloadDetectionButton" type="button" disabled>Download detection</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <aside class="side-column">
+            <section class="panel config-panel">
+              <div class="panel-heading compact-heading">
+                <div><p class="section-kicker">MODEL CONTROLS</p><h2>Configuration</h2></div>
+                <span class="gear-mark" aria-hidden="true">⌘</span>
+              </div>
+              <label class="range-label" for="confidenceSlider">
+                <span>Confidence threshold</span><strong id="confidenceValue">40%</strong>
+              </label>
+              <input id="confidenceSlider" type="range" min="5" max="95" value="40" step="1">
+              <div class="range-scale"><span>LESS DETECTION</span><span>MORE CERTAIN</span></div>
+              <label class="select-label" for="imageSizeSelect"><span>Inference image size</span></label>
+              <select id="imageSizeSelect">
+                <option value="320">320 px · fastest</option>
+                <option value="416">416 px</option>
+                <option value="512">512 px</option>
+                <option value="640" selected>640 px · balanced</option>
+                <option value="768">768 px</option>
+                <option value="960">960 px · detailed</option>
+                <option value="1280">1280 px · most detailed</option>
+              </select>
+              <div class="config-note"><span class="info-mark">i</span><span>Webcam frames are scaled down for responsive live inference.</span></div>
+              <p class="config-message" id="configMessage" aria-live="polite"></p>
+            </section>
+
+            <section class="panel results-panel">
+              <div class="panel-heading compact-heading">
+                <div><p class="section-kicker">ANALYSIS</p><h2>Detection summary</h2></div>
+                <span class="result-live-dot" id="resultLiveDot"></span>
+              </div>
+              <div class="stats-grid">
+                <div class="stat-card"><span>OBJECTS FOUND</span><strong id="totalObjects">—</strong></div>
+                <div class="stat-card"><span>UNIQUE CLASSES</span><strong id="uniqueClasses">—</strong></div>
+                <div class="stat-card wide-stat"><span>INFERENCE TIME</span><strong><span id="inferenceTime">—</span><small>ms</small></strong></div>
+              </div>
+              <div class="results-list-heading"><span>DETECTED OBJECTS</span><span id="resultCount">0</span></div>
+              <div class="results-table-wrap" id="resultsTableWrap">
+                <table>
+                  <thead><tr><th>OBJECT</th><th>CONFIDENCE</th><th>BOUNDING BOX</th></tr></thead>
+                  <tbody id="resultsTableBody"><tr class="empty-row"><td colspan="3">Results will appear after detection.</td></tr></tbody>
+                </table>
+              </div>
+              <p class="no-results hidden" id="noResultsMessage">No objects found. Try a lower confidence threshold or a clearer image.</p>
+            </section>
+
+            <div class="privacy-note"><span class="privacy-lock" aria-hidden="true">◈</span><span><strong>Private by design</strong><br>Your images and camera feed are processed on your local machine.</span></div>
+          </aside>
+        </div>
+      </main>
+      <footer class="footer"><span>YOLO OBJECT DETECTION STUDIO</span><span>LOCAL COMPUTER VISION <i></i></span></footer>
+    </div>
+  </body>
+</html>
